@@ -28,7 +28,7 @@ How to read the results:
 - A sleep session's `date` is the day you **woke up**. The API can filter sleep only by end time.
 - Times are in your local time when they were recorded.
 - `null` or a missing day means Google's response had no value. That can mean no data, but Google also leaves out values that are false and may leave out 0, so treat `null` as unknown.
-- Two gaps are filled in because the rest of the session settles them: when only one of `isMainSleep` and `isNap` was sent and it is true, the other is `false`; and in `minutesByStage` of a processed `STAGES` session, a stage Google left out is `0`. `stagesSummary` stays as Google sent it.
+- Two gaps are filled in because the rest of the session settles them: when only one of `isMainSleep` and `isNap` was sent and it is true, the other is `false`; and in `minutesByStage` of a processed `STAGES` session with at least one stage listed, a stage Google left out is `0`. An empty `minutesByStage` means the stages are unknown. `stagesSummary` stays as Google sent it.
 - `type` decides which stages a session has: `STAGES` has DEEP/LIGHT/REM/AWAKE, `CLASSIC` (often naps) has ASLEEP/RESTLESS/AWAKE.
 - Data from several sources is already merged by Google (`reconcile` for sleep, `dailyRollUp` for steps), so nothing is double-counted.
 
