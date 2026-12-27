@@ -21,7 +21,7 @@ const DATE_SCHEMA = z
 const READ_ONLY = { readOnlyHint: true };
 
 const SLEEP_NOTES =
-  " A session's date is the day the user woke up, and times are in the user's local time at that moment. null means Google did not provide the value, not zero. If processed is false, Google is still computing the sleep stages. The stages depend on type: STAGES sleep has DEEP/LIGHT/REM/AWAKE; CLASSIC sleep (often naps) has ASLEEP/RESTLESS/AWAKE, so its lack of DEEP/REM is not missing data, and its minutesAwake excludes RESTLESS time. Don't compare stage minutes between the two types.";
+  " A session's date is the day the user woke up, and times are in the user's local time at that moment. null means Google's response left the field out. That can mean no data, but Google may also leave out values that are 0 or false, so report it as unknown, not as zero or \"no\". Treat a session as the main sleep only if isMainSleep is true. Sleep stages are final only if processed is true; if it is false or null, Google may still be computing them. The stages depend on type: STAGES sleep has DEEP/LIGHT/REM/AWAKE; CLASSIC sleep (often naps) has ASLEEP/RESTLESS/AWAKE, so its lack of DEEP/REM is not missing data, and its minutesAwake excludes RESTLESS time. Don't compare stage minutes between the two types.";
 
 function jsonResult(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
@@ -47,7 +47,7 @@ const handler = createMcpHandler(
       {
         title: "List sleep sessions",
         description:
-          "List the user's sleep sessions from Google Health (Fitbit), newest first: start/end, minutes asleep/awake, minutes per stage, sleep type, and whether it was the main sleep or a nap. Naps are separate sessions, so a day can have several; use isMainSleep for nightly comparisons. For the stage timeline of one session, use get_sleep_session. Read-only." +
+          "List the user's sleep sessions from Google Health (Fitbit), newest first: start/end, minutes asleep/awake, minutes per stage, sleep type, and whether it was the main sleep or a nap. Naps are separate sessions, so a day can have several; for nightly comparisons, use only sessions where isMainSleep is true. For the stage timeline of one session, use get_sleep_session. Read-only." +
           SLEEP_NOTES,
         annotations: READ_ONLY,
         inputSchema: z.object({
@@ -124,7 +124,7 @@ const handler = createMcpHandler(
       "get_daily_steps",
       {
         title: "Get daily step counts",
-        description: `Get the user's total steps per day from Google Health (Fitbit), oldest first, with phone and wearable data already merged by Google. At most ${MAX_STEPS_RANGE_DAYS} days per call. A day that is missing or has steps: null has no data; don't treat it as zero. Today's count is partial until the day ends and the device syncs. Read-only.`,
+        description: `Get the user's total steps per day from Google Health (Fitbit), oldest first, with phone and wearable data already merged by Google. At most ${MAX_STEPS_RANGE_DAYS} days per call. A day that is missing or has steps: null had no total in Google's response. That can mean no data, but Google may also leave out a total of 0, so report it as unknown, not as zero. Today's count is partial until the day ends and the device syncs. Read-only.`,
         annotations: READ_ONLY,
         inputSchema: z.object({
           fromDate: DATE_SCHEMA.describe("First day, inclusive, YYYY-MM-DD, in the user's local time"),
