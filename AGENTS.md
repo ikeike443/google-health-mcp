@@ -30,7 +30,7 @@ For a review-only request about a PR that already existed before the current tas
 - **Two unrelated OAuth layers.** `lib/auth.ts`/`lib/oauth.ts` with `MCP_BEARER_TOKEN`/`OAUTH_CLIENT_*` authenticate Claude to this server. `lib/googlehealth/auth.ts` with `GOOGLE_HEALTH_*` authenticates this server to Google. Don't conflate them.
 - Token refresh and retries live only in `lib/googlehealth/auth.ts` and `request.ts`; tools and data-type modules must go through `googleHealthRequest()`.
 - **Sleep dates are wake-up dates**, because the API can filter sleep only by end time. Use `reconcile`, not `list`, for sleep, and `dailyRollUp` for steps: summing raw records from several sources double-counts.
-- Never turn a missing value into `0`. Return `null`, so "no data" stays distinguishable from a real zero.
+- Never turn a missing value into `0` or `false` by default. Return `null`, meaning unknown: Google leaves out `false`, and stages with no time, so a missing field can be either "no data" or a real zero/false. The only exceptions are the two cases in `present.ts` where the rest of the record settles it (`toSleepFlags`, `toMinutesByStage`).
 - **This repository is public.** Never commit credentials, `out/` (raw probe output), or real health data, including in fixtures, PR descriptions and review comments. Fixtures in `test/fixtures/` are synthetic. Tool output must not include the numeric Health user id that Google embeds in resource names.
 - Never run `npm run probe` or the README's manual verification in CI.
 - Keep this server separate from hevy-fitness-mcp, fatsecret-mcp and inbody-read-mcp: one MCP server per product.

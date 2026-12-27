@@ -27,7 +27,8 @@ How to read the results:
 
 - A sleep session's `date` is the day you **woke up**. The API can filter sleep only by end time.
 - Times are in your local time when they were recorded.
-- `null` or a missing day means Google's response had no value. That can mean no data, but Google may also leave out values that are 0 or false. This hasn't been checked yet (see "Manual verification"), so treat `null` as unknown.
+- `null` or a missing day means Google's response had no value. That can mean no data, but Google also leaves out values that are false and may leave out 0, so treat `null` as unknown.
+- Two gaps are filled in because the rest of the session settles them: when only one of `isMainSleep` and `isNap` was sent and it is true, the other is `false`; and in `minutesByStage` of a processed `STAGES` session with at least one stage listed, a stage Google left out is `0`. An empty `minutesByStage` means the stages are unknown. `stagesSummary` stays as Google sent it.
 - `type` decides which stages a session has: `STAGES` has DEEP/LIGHT/REM/AWAKE, `CLASSIC` (often naps) has ASLEEP/RESTLESS/AWAKE.
 - Data from several sources is already merged by Google (`reconcile` for sleep, `dailyRollUp` for steps), so nothing is double-counted.
 
@@ -150,7 +151,7 @@ Run once against your own account after setup, and again after changing `lib/goo
 3. `list_sleep_sessions` for a known week matches the Fitbit / Google Health app, including the first and last day of the range.
 4. `get_latest_sleep` returns last night's sleep with matching stage totals, not a nap.
 5. `get_daily_steps` for the past week matches the app. Check how a day without data is returned.
-6. Check whether Google sends values that are zero or false. In `sleep_reconcile.json`, find a main sleep that you haven't edited. If its `metadata` contains `"nap": false` and `"manuallyEdited": false`, false values are sent. If those fields are missing, `null` from this server can mean false. For zero, find a value the app shows as 0 (for example, a day with 0 steps) and check whether the raw response contains `"0"` or leaves the field out. Then update the tool descriptions and "How to read the results" to match.
+6. Check whether Google leaves out zeros in step counts. Find a day the app shows as 0 steps and check whether the raw response contains `"0"` or leaves the value out. Then update the `get_daily_steps` description and "How to read the results" to match. (Already confirmed for sleep: false flags and stages with no time are left out.)
 
 ## Environment variables
 

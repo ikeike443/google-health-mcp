@@ -1,6 +1,9 @@
 import { vi } from "vitest";
 
-/** Synthetic Google Health API responses. Never paste real probe output here. */
+/**
+ * Synthetic Google Health API responses. Never paste real probe output here.
+ * Like Google, they leave out a mainSleep or nap flag that is false.
+ */
 
 const JST = "32400s";
 const span = (startTime: string, endTime: string) => ({
@@ -41,7 +44,6 @@ export const MAIN_SLEEP = {
   },
   metadata: {
     mainSleep: true,
-    nap: false,
     processed: true,
     manuallyEdited: false,
     stagesStatus: "SUCCEEDED",
@@ -51,7 +53,7 @@ export const MAIN_SLEEP = {
 /** Nap later the same day, with only the fields Google marks as required plus metadata. */
 export const NAP = {
   interval: span("2026-01-02T05:00:00Z", "2026-01-02T05:40:00Z"),
-  metadata: { mainSleep: false, nap: true },
+  metadata: { nap: true },
 };
 
 export const sleepName = (id: string) => `users/1234567890/dataTypes/sleep/dataPoints/${id}`;
