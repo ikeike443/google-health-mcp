@@ -25,14 +25,19 @@ describe("googleHealthRequest", () => {
   it("sends a GET with the token, omitting undefined query values", async () => {
     const calls = stubGoogle(OK);
     await googleHealthRequest({ path: "users/me/x:verb", query: { a: "1 2", b: undefined } }, Schema);
-    expect(calls[0]).toMatchObject({ method: "GET", token: "Bearer token-1", body: undefined });
+    expect(calls[0]).toMatchObject({
+      method: "GET",
+      token: "Bearer token-1",
+      cache: "no-store",
+      body: undefined,
+    });
     expect(calls[0].url.href).toBe("https://health.googleapis.com/v4/users/me/x:verb?a=1+2");
   });
 
   it("sends a POST when there is a body", async () => {
     const calls = stubGoogle(OK);
     await googleHealthRequest({ path: "users/me/x", body: { q: 1 } }, Schema);
-    expect(calls[0]).toMatchObject({ method: "POST", body: { q: 1 } });
+    expect(calls[0]).toMatchObject({ method: "POST", cache: "no-store", body: { q: 1 } });
   });
 
   it("refreshes the token and retries once on 401", async () => {
@@ -57,6 +62,14 @@ describe("googleHealthRequest", () => {
     const calls = stubGoogle(failure(400, "INVALID_ARGUMENT", "bad filter"));
     await expect(call()).rejects.toThrow("HTTP 400 INVALID_ARGUMENT: bad filter");
     expect(calls).toHaveLength(1);
+  });
+
+  it("redacts the numeric Health user id from Google's message", async () => {
+    const message = "No access to users/1234567890/dataTypes/sleep or users/1234567890/profile";
+    stubGoogle(failure(403, "PERMISSION_DENIED", message));
+    await expect(call()).rejects.toThrow(
+      "PERMISSION_DENIED: No access to users/me/dataTypes/sleep or users/me/profile"
+    );
   });
 
   it("adds a setup hint on 403", async () => {

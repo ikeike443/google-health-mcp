@@ -38,7 +38,13 @@ const Sleep = z.object({
       minutesToFallAsleep: Int64.optional(),
       minutesAfterWakeUp: Int64.optional(),
       stagesSummary: z
-        .array(z.object({ type: z.string(), minutes: Int64.optional(), count: Int64.optional() }))
+        .array(
+          z.object({
+            type: z.string().optional(),
+            minutes: Int64.optional(),
+            count: Int64.optional(),
+          })
+        )
         .optional(),
     })
     .optional(),

@@ -73,7 +73,13 @@ export interface StubResponse {
  * recorded Health API requests.
  */
 export function stubGoogle(...responses: StubResponse[]) {
-  const calls: { url: URL; method: string; token: string | null; body: unknown }[] = [];
+  const calls: {
+    url: URL;
+    method: string;
+    token: string | null;
+    cache?: RequestCache;
+    body: unknown;
+  }[] = [];
   let tokens = 0;
   vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
     const url = new URL(input);
@@ -84,6 +90,7 @@ export function stubGoogle(...responses: StubResponse[]) {
       url,
       method: init.method ?? "GET",
       token: new Headers(init.headers).get("authorization"),
+      cache: init.cache,
       body: init.body ? JSON.parse(String(init.body)) : undefined,
     });
     const next = responses.shift();

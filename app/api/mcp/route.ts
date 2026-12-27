@@ -21,7 +21,7 @@ const DATE_SCHEMA = z
 const READ_ONLY = { readOnlyHint: true };
 
 const SLEEP_NOTES =
-  " A session's date is the day the user woke up, and times are in the user's local time at that moment. null means Google did not provide the value, not zero. If processed is false, Google is still computing the sleep stages.";
+  " A session's date is the day the user woke up, and times are in the user's local time at that moment. null means Google did not provide the value, not zero. If processed is false, Google is still computing the sleep stages. The stages depend on type: STAGES sleep has DEEP/LIGHT/REM/AWAKE; CLASSIC sleep (often naps) has ASLEEP/RESTLESS/AWAKE, so its lack of DEEP/REM is not missing data, and its minutesAwake excludes RESTLESS time. Don't compare stage minutes between the two types.";
 
 function jsonResult(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
@@ -47,7 +47,7 @@ const handler = createMcpHandler(
       {
         title: "List sleep sessions",
         description:
-          "List the user's sleep sessions from Google Health (Fitbit), newest first: start/end, minutes asleep/awake, minutes per stage (DEEP/LIGHT/REM/AWAKE), and whether it was the main sleep or a nap. Naps are separate sessions, so a day can have several; use isMainSleep for nightly comparisons. For the stage timeline of one session, use get_sleep_session. Read-only." +
+          "List the user's sleep sessions from Google Health (Fitbit), newest first: start/end, minutes asleep/awake, minutes per stage, sleep type, and whether it was the main sleep or a nap. Naps are separate sessions, so a day can have several; use isMainSleep for nightly comparisons. For the stage timeline of one session, use get_sleep_session. Read-only." +
           SLEEP_NOTES,
         annotations: READ_ONLY,
         inputSchema: z.object({
@@ -84,7 +84,7 @@ const handler = createMcpHandler(
       {
         title: "Get the most recent sleep",
         description:
-          "Get full detail for the user's most recent main sleep from Google Health (Fitbit), including the stage-by-stage timeline. Naps are skipped unless there is no main sleep. Check the returned date: if it isn't today, last night's sleep may not have synced yet. Returns { found: false } if there is no sleep data. Read-only." +
+          "Get full detail for the user's most recent main sleep from Google Health (Fitbit), including the stage-by-stage timeline. Naps are skipped unless there is no main sleep. Check the returned date: if it isn't today, last night's sleep may not have synced yet. The recording device is not included; get it by passing the sessionId to get_sleep_session. Returns { found: false } if there is no sleep data. Read-only." +
           SLEEP_NOTES,
         annotations: READ_ONLY,
         inputSchema: z.object({}),
@@ -114,7 +114,9 @@ const handler = createMcpHandler(
       ({ sessionId }) =>
         toolResult(async () => {
           const record = await getSleepById(sessionId);
-          return record ? { found: true, ...toSleepDetail(record) } : { found: false };
+          return record
+            ? { found: true, ...toSleepDetail(record), source: record.dataSource ?? null }
+            : { found: false };
         })
     );
 

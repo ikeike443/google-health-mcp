@@ -12,6 +12,9 @@ import {
 
 /** The real route handler and client code, with only fetch mocked. */
 
+/** The numeric id sleepName() embeds, which must never reach tool output. */
+const HEALTH_USER_ID = "1234567890";
+
 const AUTH_HEADER = { authorization: "Bearer test-bearer-token" };
 
 async function callMcp(body: unknown, headers: Record<string, string> = AUTH_HEADER) {
@@ -94,6 +97,7 @@ describe("list_sleep_sessions", () => {
       sessions: [
         {
           sessionId: "nap-1",
+          type: null,
           date: "2026-01-02",
           startTime: "2026-01-02T14:00:00+09:00",
           endTime: "2026-01-02T14:40:00+09:00",
@@ -107,6 +111,7 @@ describe("list_sleep_sessions", () => {
         },
         {
           sessionId: "main-1",
+          type: "STAGES",
           date: "2026-01-02",
           startTime: "2026-01-01T23:30:00+09:00",
           endTime: "2026-01-02T06:30:00+09:00",
@@ -121,7 +126,7 @@ describe("list_sleep_sessions", () => {
       ],
       nextCursor: "next",
     });
-    expect(text).not.toContain("1234567890"); // the numeric Health user id
+    expect(text).not.toContain(HEALTH_USER_ID);
   });
 
   it.each([
@@ -151,7 +156,10 @@ describe("list_sleep_sessions", () => {
 describe("get_latest_sleep", () => {
   it("returns the main sleep with its stage timeline", async () => {
     stubGoogle({ body: { dataPoints: [{ dataPointName: sleepName("main-1"), sleep: MAIN_SLEEP }] } });
-    const { data } = await callTool("get_latest_sleep");
+    const { data, text } = await callTool("get_latest_sleep");
+    expect(text).not.toContain(HEALTH_USER_ID);
+    // Reconciled records carry no device; a null here would read as "Google doesn't know".
+    expect(data).not.toHaveProperty("source");
     expect(data).toMatchObject({
       found: true,
       sessionId: "main-1",
@@ -180,8 +188,40 @@ describe("get_sleep_session", () => {
   it("returns the session with its source device", async () => {
     const dataSource = { platform: "FITBIT", device: { displayName: "Test Tracker" } };
     stubGoogle({ body: { name: sleepName("main-1"), dataSource, sleep: MAIN_SLEEP } });
-    const { data } = await callTool("get_sleep_session", { sessionId: "main-1" });
+    const { data, text } = await callTool("get_sleep_session", { sessionId: "main-1" });
     expect(data).toMatchObject({ found: true, sessionId: "main-1", source: dataSource });
+    expect(text).not.toContain(HEALTH_USER_ID);
+  });
+
+  it("returns null, never 0 or false, for what Google left out", async () => {
+    const stagesSummary = [{ type: "ASLEEP" }, { minutes: "5" }];
+    const sleep = { interval: NAP.interval, type: "CLASSIC", summary: { stagesSummary } };
+    stubGoogle({ body: { name: sleepName("sparse-1"), sleep } });
+    const { data } = await callTool("get_sleep_session", { sessionId: "sparse-1" });
+    expect(data).toEqual({
+      found: true,
+      sessionId: "sparse-1",
+      type: "CLASSIC",
+      date: "2026-01-02",
+      startTime: "2026-01-02T14:00:00+09:00",
+      endTime: "2026-01-02T14:40:00+09:00",
+      isMainSleep: null,
+      isNap: null,
+      minutesAsleep: null,
+      minutesAwake: null,
+      minutesInSleepPeriod: null,
+      minutesByStage: { ASLEEP: null, UNKNOWN: 5 },
+      processed: null,
+      minutesToFallAsleep: null,
+      minutesAfterWakeUp: null,
+      stagesSummary: [{ type: "ASLEEP" }, { minutes: 5 }],
+      stages: [],
+      shortAwakenings: [],
+      outOfBedSegments: [],
+      manuallyEdited: null,
+      stagesStatus: null,
+      source: null,
+    });
   });
 
   it("returns found: false for an unknown id", async () => {

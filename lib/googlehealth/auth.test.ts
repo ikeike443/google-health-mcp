@@ -25,6 +25,7 @@ describe("getAccessToken", () => {
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(GOOGLE_TOKEN_URL);
+    expect(init.cache).toBe("no-store");
     expect(Object.fromEntries(new URLSearchParams(init.body))).toEqual({
       grant_type: "refresh_token",
       client_id: "test-client-id",

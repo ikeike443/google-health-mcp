@@ -61,8 +61,10 @@ describe("listSleep", () => {
 
 describe("getLatestSleep", () => {
   it("prefers the main sleep over a more recent nap", async () => {
-    stubGoogle({ body: { dataPoints: [NAP_POINT, MAIN_POINT] } });
+    const calls = stubGoogle({ body: { dataPoints: [NAP_POINT, MAIN_POINT] } });
     expect((await getLatestSleep())?.name).toBe(sleepName("main-1"));
+    // A full page: with a smaller one, the nap could be all Google returns.
+    expect(calls[0].url.searchParams.get("pageSize")).toBe("25");
   });
 
   it("picks the newest main sleep whatever order the page is in", async () => {

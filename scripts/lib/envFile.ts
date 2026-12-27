@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { chmod, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export const ENV_LOCAL_PATH = path.resolve(import.meta.dirname, "..", "..", ".env.local");
@@ -21,12 +21,18 @@ export function setEnvLine(content: string, key: string, value: string): string 
   return lines.join("\n") + "\n";
 }
 
-export async function saveToEnvLocal(key: string, value: string): Promise<void> {
+export async function saveToEnvLocal(
+  key: string,
+  value: string,
+  file = ENV_LOCAL_PATH
+): Promise<void> {
   let content = "";
   try {
-    content = await readFile(ENV_LOCAL_PATH, "utf-8");
+    // writeFile's `mode` only applies to a new file, so restrict an existing one first.
+    await chmod(file, 0o600);
+    content = await readFile(file, "utf-8");
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
-  await writeFile(ENV_LOCAL_PATH, setEnvLine(content, key, value), { mode: 0o600 });
+  await writeFile(file, setEnvLine(content, key, value), { mode: 0o600 });
 }

@@ -48,7 +48,10 @@ async function toApiError(res: Response): Promise<GoogleHealthApiError> {
     error?: { message?: string; status?: string };
   } | null;
   const status = body?.error?.status ? ` ${body.error.status}` : "";
-  const message = body?.error?.message ? `: ${body.error.message}` : "";
+  // Resource names in Google's messages can embed the numeric Health user id.
+  const message = body?.error?.message
+    ? `: ${body.error.message.replace(/users\/\d+/g, "users/me")}`
+    : "";
   const hint =
     res.status === 403
       ? " (check that the Google Health API is enabled in your Google Cloud project, and that both scopes were granted — re-run `npm run google:oauth-setup` if not)"
@@ -65,7 +68,7 @@ async function toApiError(res: Response): Promise<GoogleHealthApiError> {
  *
  *  - 401 → drop the cached access token, refresh, retry.
  *  - 429 / 503 → wait briefly, retry.
- *  - Anything else fails immediately with Google's own message.
+ *  - Anything else fails immediately with Google's own message (user id redacted).
  */
 export async function googleHealthRequest<S extends z.ZodType>(
   request: GoogleHealthRequest,

@@ -18,8 +18,8 @@ All read-only.
 
 | Tool | Description |
 |---|---|
-| `list_sleep_sessions` | Sleep sessions, newest first, optionally within a date range: start/end, minutes asleep/awake, minutes per stage, main sleep or nap. Paginated (`limit`/`cursor`, up to 25 per page). |
-| `get_latest_sleep` | Full detail for the most recent main sleep, including the stage timeline. |
+| `list_sleep_sessions` | Sleep sessions, newest first, optionally within a date range: start/end, minutes asleep/awake, minutes per stage, sleep type, main sleep or nap. Paginated (`limit`/`cursor`, up to 25 per page). |
+| `get_latest_sleep` | Full detail for the most recent main sleep, including the stage timeline. The recording device is available only from `get_sleep_session`. |
 | `get_sleep_session` | Full detail for one session by `sessionId`, including the recording device. |
 | `get_daily_steps` | Total steps per day for a date range of up to 90 days. |
 
@@ -28,6 +28,7 @@ How to read the results:
 - A sleep session's `date` is the day you **woke up**. The API can filter sleep only by end time.
 - Times are in your local time when they were recorded.
 - `null` or a missing day means Google returned no value. It does not mean zero.
+- `type` decides which stages a session has: `STAGES` has DEEP/LIGHT/REM/AWAKE, `CLASSIC` (often naps) has ASLEEP/RESTLESS/AWAKE.
 - Data from several sources is already merged by Google (`reconcile` for sleep, `dailyRollUp` for steps), so nothing is double-counted.
 
 There is no cache: every call reads live data, and nothing is stored on the server.

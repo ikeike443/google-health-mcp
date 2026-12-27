@@ -33,9 +33,11 @@ describe("getDailySteps", () => {
   });
 
   it("reports a missing total as null, not zero", async () => {
-    stubGoogle({ body: { rollupDataPoints: [stepsDay(1)] } });
-    expect(await getDailySteps("2026-01-01", "2026-01-01")).toEqual([
+    const { civilStartTime } = stepsDay(2);
+    stubGoogle({ body: { rollupDataPoints: [stepsDay(1), { civilStartTime }] } });
+    expect(await getDailySteps("2026-01-01", "2026-01-02")).toEqual([
       { date: "2026-01-01", steps: null },
+      { date: "2026-01-02", steps: null },
     ]);
   });
 

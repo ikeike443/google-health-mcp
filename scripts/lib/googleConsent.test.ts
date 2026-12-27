@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GOOGLE_HEALTH_SCOPES } from "../../lib/googlehealth/auth";
+import { GOOGLE_HEALTH_SCOPES, GOOGLE_TOKEN_URL } from "../../lib/googlehealth/auth";
 import { buildConsentUrl, exchangeCode, readCallback } from "./googleConsent";
 
 // Verifier/challenge pair from RFC 7636, Appendix B.
@@ -14,8 +14,11 @@ const ALL_SCOPES = GOOGLE_HEALTH_SCOPES.join(" ");
 
 afterEach(() => vi.unstubAllGlobals());
 
-const stubToken = (body: unknown, status = 200) =>
-  vi.stubGlobal("fetch", async () => Response.json(body, { status }));
+const stubToken = (body: unknown, status = 200) => {
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(body, { status }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
 
 describe("buildConsentUrl", () => {
   it("asks for offline access to the read-only scopes, with PKCE", () => {
@@ -44,9 +47,21 @@ describe("readCallback", () => {
 });
 
 describe("exchangeCode", () => {
-  it("returns the refresh token", async () => {
-    stubToken({ refresh_token: "r", scope: ALL_SCOPES });
+  it("exchanges the code, with the PKCE verifier, for the refresh token", async () => {
+    const fetchMock = stubToken({ refresh_token: "r", scope: ALL_SCOPES });
     expect(await exchangeCode("c", SECRET)).toBe("r");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(GOOGLE_TOKEN_URL);
+    expect(init?.method).toBe("POST");
+    expect(Object.fromEntries(new URLSearchParams(String(init?.body)))).toEqual({
+      grant_type: "authorization_code",
+      code: "c",
+      client_id: "client",
+      client_secret: "secret",
+      redirect_uri: PARAMS.redirectUri,
+      code_verifier: PARAMS.codeVerifier,
+    });
   });
 
   it("names a scope the user unticked", async () => {

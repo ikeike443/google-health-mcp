@@ -19,6 +19,7 @@ export function toSleepSummary({ name, sleep }: SleepRecord) {
   return {
     // Only the last segment: the full name embeds the numeric Health user id.
     sessionId: name?.split("/").at(-1) || null,
+    type: sleep.type ?? null,
     date: interval.civilEndTime ? fromCivilDate(interval.civilEndTime.date) : endTime.slice(0, 10),
     startTime,
     endTime,
@@ -28,18 +29,20 @@ export function toSleepSummary({ name, sleep }: SleepRecord) {
     minutesAwake: summary?.minutesAwake ?? null,
     minutesInSleepPeriod: summary?.minutesInSleepPeriod ?? null,
     minutesByStage: Object.fromEntries(
-      (summary?.stagesSummary ?? []).map((s) => [s.type, s.minutes ?? null])
+      (summary?.stagesSummary ?? []).map((s) => [s.type ?? "UNKNOWN", s.minutes ?? null])
     ),
     processed: metadata?.processed ?? null,
   };
 }
 
-/** Everything about one session, including the stage timeline. */
+/**
+ * Everything about one session, including the stage timeline, except the
+ * recording device: `reconcile` never returns it, so only get_sleep_session adds it.
+ */
 export function toSleepDetail(record: SleepRecord) {
-  const { sleep, dataSource } = record;
+  const { sleep } = record;
   return {
     ...toSleepSummary(record),
-    type: sleep.type ?? null,
     minutesToFallAsleep: sleep.summary?.minutesToFallAsleep ?? null,
     minutesAfterWakeUp: sleep.summary?.minutesAfterWakeUp ?? null,
     stagesSummary: sleep.summary?.stagesSummary ?? [],
@@ -48,6 +51,5 @@ export function toSleepDetail(record: SleepRecord) {
     outOfBedSegments: (sleep.outOfBedSegments ?? []).map(toSegment),
     manuallyEdited: sleep.metadata?.manuallyEdited ?? null,
     stagesStatus: sleep.metadata?.stagesStatus ?? null,
-    source: dataSource ?? null,
   };
 }
