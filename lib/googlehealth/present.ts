@@ -12,6 +12,34 @@ function toSegment(segment: SleepSegment) {
 
 const toTypedSegment = (s: SleepSegment & { type: string }) => ({ type: s.type, ...toSegment(s) });
 
+/**
+ * Google leaves out false, so when one of the two flags is true, a missing
+ * other one is false. A value Google did send is never changed: by its own
+ * definitions a session can be both. With neither true, missing stays unknown.
+ */
+function toSleepFlags(metadata: SleepRecord["sleep"]["metadata"]) {
+  const { mainSleep, nap } = metadata ?? {};
+  return {
+    isMainSleep: mainSleep ?? (nap ? false : null),
+    isNap: nap ?? (mainSleep ? false : null),
+  };
+}
+
+const STAGES_TYPES = ["DEEP", "LIGHT", "REM", "AWAKE"];
+
+/**
+ * Google leaves out a stage the user never entered. That is a real 0 only once
+ * processing has finished and there is a stage breakdown to be missing from.
+ */
+function toMinutesByStage({ type, summary, metadata }: SleepRecord["sleep"]) {
+  const reported = summary?.stagesSummary ?? [];
+  const isComplete = type === "STAGES" && metadata?.processed === true && reported.length > 0;
+  return Object.fromEntries<number | null>([
+    ...(isComplete ? STAGES_TYPES.map((stage) => [stage, 0] as const) : []),
+    ...reported.map((s) => [s.type ?? "UNKNOWN", s.minutes ?? null] as const),
+  ]);
+}
+
 /** Compact per-session view for lists. */
 export function toSleepSummary({ name, sleep }: SleepRecord) {
   const { interval, summary, metadata } = sleep;
@@ -23,14 +51,11 @@ export function toSleepSummary({ name, sleep }: SleepRecord) {
     date: interval.civilEndTime ? fromCivilDate(interval.civilEndTime.date) : endTime.slice(0, 10),
     startTime,
     endTime,
-    isMainSleep: metadata?.mainSleep ?? null,
-    isNap: metadata?.nap ?? null,
+    ...toSleepFlags(metadata),
     minutesAsleep: summary?.minutesAsleep ?? null,
     minutesAwake: summary?.minutesAwake ?? null,
     minutesInSleepPeriod: summary?.minutesInSleepPeriod ?? null,
-    minutesByStage: Object.fromEntries(
-      (summary?.stagesSummary ?? []).map((s) => [s.type ?? "UNKNOWN", s.minutes ?? null])
-    ),
+    minutesByStage: toMinutesByStage(sleep),
     processed: metadata?.processed ?? null,
   };
 }
